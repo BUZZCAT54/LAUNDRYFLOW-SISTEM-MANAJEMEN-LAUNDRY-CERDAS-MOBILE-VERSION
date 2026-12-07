@@ -70,8 +70,7 @@ class OrdersViewModel extends ChangeNotifier {
   int get readyCount =>
       activeOrders.where((o) => o.status == OrderStatus.siapAmbil).length;
 
-  int get unpaidActiveCount =>
-      activeOrders.where((o) => !o.isPaid).length;
+  int get unpaidActiveCount => activeOrders.where((o) => !o.isPaid).length;
 
   List<LaundryOrder> get filteredActiveOrders {
     final query = _searchQuery.trim().toLowerCase();

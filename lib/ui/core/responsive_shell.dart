@@ -68,15 +68,9 @@ class _ResponsiveHomeShellState extends State<ResponsiveHomeShell> {
         viewModel: widget.ordersViewModel,
         onLogout: widget.onLogout,
       ),
-      HistoryView(
-        user: widget.user,
-        viewModel: widget.ordersViewModel,
-      ),
+      HistoryView(user: widget.user, viewModel: widget.ordersViewModel),
       if (widget.user.isOwner)
-        OwnerReportView(
-          user: widget.user,
-          viewModel: widget.ordersViewModel,
-        ),
+        OwnerReportView(user: widget.user, viewModel: widget.ordersViewModel),
     ];
 
     final safeIndex = _selectedIndex.clamp(0, pages.length - 1);
@@ -135,9 +129,7 @@ class _ResponsiveHomeShellState extends State<ResponsiveHomeShell> {
           bottomNavigationBar: DecoratedBox(
             decoration: const BoxDecoration(
               color: SyaqilTokens.colorWhite,
-              border: Border(
-                top: BorderSide(color: SyaqilTokens.colorBorder),
-              ),
+              border: Border(top: BorderSide(color: SyaqilTokens.colorBorder)),
             ),
             child: NavigationBar(
               selectedIndex: safeIndex,

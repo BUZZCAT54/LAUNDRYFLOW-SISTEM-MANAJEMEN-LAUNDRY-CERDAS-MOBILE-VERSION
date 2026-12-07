@@ -14,9 +14,7 @@ class LaundryService {
   final String unit;
   final int durationHours;
 
-  LaundryService copyWith({
-    int? price,
-  }) {
+  LaundryService copyWith({int? price}) {
     return LaundryService(
       id: id,
       name: name,

@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:laundryflow_mobile/domain/models/app_user.dart';
 import 'package:laundryflow_mobile/domain/models/laundry_order.dart';
-import 'package:laundryflow_mobile/ui/core/formatters.dart';
-import 'package:laundryflow_mobile/ui/core/status_badge.dart';
-import 'package:laundryflow_mobile/ui/core/syaqil_header.dart';
+import 'package:laundryflow_mobile/ui/core/order_summary_card.dart';
 import 'package:laundryflow_mobile/ui/core/syaqil_tokens.dart';
 import 'package:laundryflow_mobile/ui/features/orders/view_models/orders_view_model.dart';
 import 'package:laundryflow_mobile/ui/features/orders/views/create_order_view.dart';
 import 'package:laundryflow_mobile/ui/features/orders/views/order_detail_view.dart';
+import 'package:laundryflow_mobile/ui/features/orders/widgets/queue_header.dart';
 
 /// Layar 2: Beranda Antrean Cucian & Pencarian Nota.
 class QueueHomeView extends StatefulWidget {
@@ -37,17 +36,15 @@ class _QueueHomeViewState extends State<QueueHomeView> {
 
   Future<void> _openCreateOrder() async {
     final created = await Navigator.of(context).push<LaundryOrder>(
-      MaterialPageRoute(
+      MaterialPageRoute<LaundryOrder>(
         builder: (_) => CreateOrderView(viewModel: widget.viewModel),
       ),
     );
     if (created != null && mounted) {
       await Navigator.of(context).push<void>(
         MaterialPageRoute<void>(
-          builder: (_) => OrderDetailView(
-            orderId: created.id,
-            viewModel: widget.viewModel,
-          ),
+          builder: (_) =>
+              OrderDetailView(orderId: created.id, viewModel: widget.viewModel),
         ),
       );
     }
@@ -56,10 +53,8 @@ class _QueueHomeViewState extends State<QueueHomeView> {
   void _openDetail(LaundryOrder order) {
     Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) => OrderDetailView(
-          orderId: order.id,
-          viewModel: widget.viewModel,
-        ),
+        builder: (_) =>
+            OrderDetailView(orderId: order.id, viewModel: widget.viewModel),
       ),
     );
   }
@@ -72,7 +67,7 @@ class _QueueHomeViewState extends State<QueueHomeView> {
         final vm = widget.viewModel;
         return Column(
           children: [
-            _QueueHeader(
+            QueueHeader(
               user: widget.user,
               activeCount: vm.activeCount,
               onCreateOrder: _openCreateOrder,
@@ -86,6 +81,7 @@ class _QueueHomeViewState extends State<QueueHomeView> {
                   ),
                   child: Column(
                     children: [
+                      // Pencarian nama pelanggan atau kode nota
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
                         child: TextField(
@@ -109,7 +105,7 @@ class _QueueHomeViewState extends State<QueueHomeView> {
                           ),
                         ),
                       ),
-                      _FilterBar(viewModel: vm),
+                      QueueFilterBar(viewModel: vm),
                       const SizedBox(height: 6),
                       Expanded(child: _buildBody(vm)),
                     ],
@@ -190,6 +186,7 @@ class _QueueHomeViewState extends State<QueueHomeView> {
       );
     }
 
+    // Empty state saat hasil pencarian/filter kosong
     final list = vm.filteredActiveOrders;
     if (list.isEmpty) {
       return Center(
@@ -248,7 +245,7 @@ class _QueueHomeViewState extends State<QueueHomeView> {
               mainAxisSpacing: 12,
             ),
             itemCount: list.length,
-            itemBuilder: (_, index) => _OrderCard(
+            itemBuilder: (_, index) => OrderSummaryCard(
               order: list[index],
               onTap: () => _openDetail(list[index]),
             ),
@@ -259,243 +256,12 @@ class _QueueHomeViewState extends State<QueueHomeView> {
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
           itemCount: list.length,
           separatorBuilder: (_, _) => const SizedBox(height: 10),
-          itemBuilder: (_, index) => _OrderCard(
+          itemBuilder: (_, index) => OrderSummaryCard(
             order: list[index],
             onTap: () => _openDetail(list[index]),
           ),
         );
       },
-    );
-  }
-}
-
-class _QueueHeader extends StatelessWidget {
-  const _QueueHeader({
-    required this.user,
-    required this.activeCount,
-    required this.onCreateOrder,
-    required this.onLogout,
-  });
-
-  final AppUser user;
-  final int activeCount;
-  final VoidCallback onCreateOrder;
-  final VoidCallback onLogout;
-
-  @override
-  Widget build(BuildContext context) {
-    return SyaqilBlueHeader(
-      child: Column(
-        children: [
-          Row(
-            children: [
-              const CircleAvatar(
-                radius: 18,
-                backgroundColor: SyaqilTokens.colorPrimaryDark,
-                child: Icon(
-                  Icons.local_laundry_service,
-                  size: 20,
-                  color: SyaqilTokens.colorWhite,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'SYAQIL LAUNDRY',
-                      style: TextStyle(
-                        color: SyaqilTokens.colorWhite,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.4,
-                      ),
-                    ),
-                    Text(
-                      '${user.role.label}: ${user.fullName}',
-                      style: const TextStyle(
-                        color: SyaqilTokens.colorPrimarySoft,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Material(
-                color: SyaqilTokens.colorPrimaryDark,
-                borderRadius: BorderRadius.circular(10),
-                child: IconButton(
-                  key: const Key('logout_button'),
-                  tooltip: 'Keluar akun',
-                  onPressed: onLogout,
-                  icon: const Icon(
-                    Icons.logout,
-                    color: SyaqilTokens.colorWhite,
-                    size: 20,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Antrean Aktif',
-                      style: TextStyle(
-                        color: SyaqilTokens.colorWhite,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(
-                      '$activeCount order perlu diproses',
-                      style: const TextStyle(
-                        color: SyaqilTokens.colorPrimarySoft,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              FilledButton.icon(
-                key: const Key('new_order_button'),
-                onPressed: onCreateOrder,
-                style: FilledButton.styleFrom(
-                  backgroundColor: SyaqilTokens.colorAccentLime,
-                  foregroundColor: SyaqilTokens.colorInk,
-                  minimumSize: const Size(0, 42),
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                ),
-                icon: const Icon(Icons.add, size: 18),
-                label: const Text('Order Baru'),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _FilterBar extends StatelessWidget {
-  const _FilterBar({required this.viewModel});
-
-  final OrdersViewModel viewModel;
-
-  @override
-  Widget build(BuildContext context) {
-    final counts = {
-      QueueFilter.semua: viewModel.activeCount,
-      QueueFilter.proses: viewModel.processCount,
-      QueueFilter.siap: viewModel.readyCount,
-      QueueFilter.belumLunas: viewModel.unpaidActiveCount,
-    };
-
-    return SizedBox(
-      height: 44,
-      child: ListView.separated(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        scrollDirection: Axis.horizontal,
-        itemCount: QueueFilter.values.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
-        itemBuilder: (_, index) {
-          final filter = QueueFilter.values[index];
-          final selected = viewModel.queueFilter == filter;
-          final count = counts[filter] ?? 0;
-          return ChoiceChip(
-            selected: selected,
-            onSelected: (_) => viewModel.setQueueFilter(filter),
-            label: Text('${filter.label} ($count)'),
-            selectedColor: SyaqilTokens.colorPrimarySoft,
-            backgroundColor: SyaqilTokens.colorWhite,
-            side: BorderSide(
-              color: selected
-                  ? SyaqilTokens.colorPrimary
-                  : SyaqilTokens.colorBorder,
-            ),
-            labelStyle: TextStyle(
-              color: selected
-                  ? SyaqilTokens.colorPrimaryDark
-                  : SyaqilTokens.colorSlate,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-              fontSize: 13,
-            ),
-            showCheckmark: false,
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _OrderCard extends StatelessWidget {
-  const _OrderCard({required this.order, required this.onTap});
-
-  final LaundryOrder order;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '${order.code} • ${order.customerName}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: SyaqilTokens.colorInk,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  StatusPill.forOrderStatus(order.status),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(
-                '${order.serviceName} • ${formatWeight(order.weight, order.serviceUnit)}',
-                style: const TextStyle(
-                  color: SyaqilTokens.colorSlate,
-                  fontSize: 13,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Text(
-                    formatRupiah(order.totalAmount),
-                    style: const TextStyle(
-                      color: SyaqilTokens.colorInk,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const Spacer(),
-                  StatusPill.forPaymentStatus(order.paymentStatus),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

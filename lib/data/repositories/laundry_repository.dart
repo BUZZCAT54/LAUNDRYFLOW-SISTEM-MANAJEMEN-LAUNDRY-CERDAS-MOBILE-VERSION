@@ -85,7 +85,10 @@ class LaundryRepository {
     required int orderId,
     required OrderStatus status,
   }) async {
-    final updated = await _database.updateOrderStatus(orderId, status.wireValue);
+    final updated = await _database.updateOrderStatus(
+      orderId,
+      status.wireValue,
+    );
     return LaundryOrder.fromMap(updated);
   }
 

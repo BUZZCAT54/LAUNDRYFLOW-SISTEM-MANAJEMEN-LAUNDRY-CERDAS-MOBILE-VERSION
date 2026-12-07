@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:laundryflow_mobile/domain/models/app_user.dart';
 import 'package:laundryflow_mobile/ui/core/syaqil_tokens.dart';
 import 'package:laundryflow_mobile/ui/features/auth/view_models/login_view_model.dart';
+import 'package:laundryflow_mobile/ui/features/auth/widgets/login_role_switcher.dart';
 
 /// Layar 1: Login Terpadu & Pemilihan Peran (Owner / Kasir).
 class LoginView extends StatefulWidget {
@@ -44,6 +46,7 @@ class _LoginViewState extends State<LoginView> {
     }
   }
 
+  // Validasi form dan autentikasi akun lokal
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
     await widget.viewModel.login(
@@ -75,69 +78,72 @@ class _LoginViewState extends State<LoginView> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: SyaqilTokens.colorBg,
-      body: SafeArea(
-        child: ListenableBuilder(
-          listenable: widget.viewModel,
-          builder: (context, _) {
-            return LayoutBuilder(
-              builder: (context, constraints) {
-                final isWide =
-                    constraints.maxWidth > SyaqilTokens.largeScreenBreakpoint;
-                if (isWide) {
-                  return Center(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.all(24),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 880),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            Expanded(
-                              child: Column(
-                                children: [
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(20),
-                                    child: _HeroImage(),
-                                  ),
-                                  const SizedBox(height: 16),
-                                  const _TrustBadgesRow(),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 24),
-                            Expanded(child: _buildLoginCard()),
-                          ],
-                        ),
-                      ),
-                    ),
-                  );
-                }
-
-                return SingleChildScrollView(
-                  child: Column(
-                    children: [
-                      _HeroImage(),
-                      Transform.translate(
-                        offset: const Offset(0, -18),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Column(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: SyaqilTokens.colorBg,
+        body: SafeArea(
+          child: ListenableBuilder(
+            listenable: widget.viewModel,
+            builder: (context, _) {
+              return LayoutBuilder(
+                builder: (context, constraints) {
+                  final isWide =
+                      constraints.maxWidth > SyaqilTokens.largeScreenBreakpoint;
+                  if (isWide) {
+                    return Center(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(24),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 880),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
-                              _buildLoginCard(),
-                              const SizedBox(height: 16),
-                              const _TrustBadgesRow(),
+                              Expanded(
+                                child: Column(
+                                  children: [
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(20),
+                                      child: const _HeroImage(),
+                                    ),
+                                    const SizedBox(height: 16),
+                                    const LoginTrustBadges(),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 24),
+                              Expanded(child: _buildLoginCard()),
                             ],
                           ),
                         ),
                       ),
-                    ],
-                  ),
-                );
-              },
-            );
-          },
+                    );
+                  }
+
+                  return SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        const _HeroImage(),
+                        Transform.translate(
+                          offset: const Offset(0, -18),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Column(
+                              children: [
+                                _buildLoginCard(),
+                                const SizedBox(height: 16),
+                                const LoginTrustBadges(),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              );
+            },
+          ),
         ),
       ),
     );
@@ -172,7 +178,7 @@ class _LoginViewState extends State<LoginView> {
               ),
             ),
             const SizedBox(height: 16),
-            _RoleSwitcher(
+            LoginRoleSwitcher(
               selectedRole: vm.selectedRole,
               onChanged: _handleRoleSwitch,
             ),
@@ -319,6 +325,8 @@ class _LoginViewState extends State<LoginView> {
 }
 
 class _HeroImage extends StatelessWidget {
+  const _HeroImage();
+
   @override
   Widget build(BuildContext context) {
     return AspectRatio(
@@ -328,152 +336,6 @@ class _HeroImage extends StatelessWidget {
         fit: BoxFit.cover,
         alignment: Alignment.topCenter,
       ),
-    );
-  }
-}
-
-class _RoleSwitcher extends StatelessWidget {
-  const _RoleSwitcher({
-    required this.selectedRole,
-    required this.onChanged,
-  });
-
-  final UserRole selectedRole;
-  final ValueChanged<UserRole> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: SyaqilTokens.colorBg,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: SyaqilTokens.colorBorder),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _RoleOption(
-              key: const Key('role_tab_owner'),
-              title: 'Owner / Admin',
-              subtitle: 'Desi Gusrianita',
-              selected: selectedRole == UserRole.owner,
-              onTap: () => onChanged(UserRole.owner),
-            ),
-          ),
-          const SizedBox(width: 4),
-          Expanded(
-            child: _RoleOption(
-              key: const Key('role_tab_cashier'),
-              title: 'Kasir',
-              subtitle: 'Karyawan',
-              selected: selectedRole == UserRole.cashier,
-              onTap: () => onChanged(UserRole.cashier),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _RoleOption extends StatelessWidget {
-  const _RoleOption({
-    super.key,
-    required this.title,
-    required this.subtitle,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String title;
-  final String subtitle;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(9),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
-        decoration: BoxDecoration(
-          color: selected ? SyaqilTokens.colorPrimary : SyaqilTokens.colorWhite,
-          borderRadius: BorderRadius.circular(9),
-        ),
-        child: Column(
-          children: [
-            Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: selected ? SyaqilTokens.colorWhite : SyaqilTokens.colorInk,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            Text(
-              subtitle,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: selected
-                    ? SyaqilTokens.colorPrimarySoft
-                    : SyaqilTokens.colorSlate,
-                fontSize: 11,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _TrustBadgesRow extends StatelessWidget {
-  const _TrustBadgesRow();
-
-  @override
-  Widget build(BuildContext context) {
-    const items = [
-      (Icons.bolt, 'Proses Cepat'),
-      (Icons.checkroom, 'Hasil Bersih'),
-      (Icons.verified, 'Terpercaya'),
-      (Icons.favorite_border, 'Ramah'),
-    ];
-    return Wrap(
-      alignment: WrapAlignment.spaceEvenly,
-      spacing: 16,
-      runSpacing: 12,
-      children: [
-        for (final item in items)
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              CircleAvatar(
-                radius: 17,
-                backgroundColor: SyaqilTokens.colorPrimarySoft,
-                child: Icon(
-                  item.$1,
-                  size: 18,
-                  color: SyaqilTokens.colorPrimary,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                item.$2,
-                style: const TextStyle(
-                  color: SyaqilTokens.colorInk,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-      ],
     );
   }
 }

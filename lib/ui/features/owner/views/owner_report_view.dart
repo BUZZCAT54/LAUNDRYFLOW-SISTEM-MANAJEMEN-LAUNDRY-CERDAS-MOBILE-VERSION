@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:laundryflow_mobile/domain/models/app_user.dart';
-import 'package:laundryflow_mobile/domain/models/laundry_service.dart';
 import 'package:laundryflow_mobile/ui/core/formatters.dart';
 import 'package:laundryflow_mobile/ui/core/syaqil_header.dart';
 import 'package:laundryflow_mobile/ui/core/syaqil_tokens.dart';
 import 'package:laundryflow_mobile/ui/features/orders/view_models/orders_view_model.dart';
 import 'package:laundryflow_mobile/ui/features/orders/views/order_detail_view.dart';
+import 'package:laundryflow_mobile/ui/features/owner/widgets/edit_tarif_dialog.dart';
 
 /// Layar 6: Laporan Omzet & Kelola Tarif Layanan (Khusus Owner/Admin).
 class OwnerReportView extends StatelessWidget {
@@ -196,7 +196,11 @@ class OwnerReportView extends StatelessWidget {
                           Card(
                             child: Column(
                               children: [
-                                for (var i = 0; i < unpaidOrders.length; i++) ...[
+                                for (
+                                  var i = 0;
+                                  i < unpaidOrders.length;
+                                  i++
+                                ) ...[
                                   if (i > 0)
                                     const Divider(
                                       height: 1,
@@ -204,14 +208,15 @@ class OwnerReportView extends StatelessWidget {
                                     ),
                                   ListTile(
                                     dense: true,
-                                    onTap: () => Navigator.of(context).push<void>(
-                                      MaterialPageRoute<void>(
-                                        builder: (_) => OrderDetailView(
-                                          orderId: unpaidOrders[i].id,
-                                          viewModel: viewModel,
+                                    onTap: () =>
+                                        Navigator.of(context).push<void>(
+                                          MaterialPageRoute<void>(
+                                            builder: (_) => OrderDetailView(
+                                              orderId: unpaidOrders[i].id,
+                                              viewModel: viewModel,
+                                            ),
+                                          ),
                                         ),
-                                      ),
-                                    ),
                                     title: Text(
                                       '${unpaidOrders[i].code} • ${unpaidOrders[i].customerName} (Belum Lunas)',
                                       style: const TextStyle(
@@ -250,19 +255,22 @@ class OwnerReportView extends StatelessWidget {
                                   ),
                                 ),
                                 const SizedBox(height: 10),
-                                for (var i = 0;
-                                    i < viewModel.services.length;
-                                    i++) ...[
+                                for (
+                                  var i = 0;
+                                  i < viewModel.services.length;
+                                  i++
+                                ) ...[
                                   if (i > 0)
                                     const Divider(
                                       height: 1,
                                       color: SyaqilTokens.colorBorder,
                                     ),
-                                  _ServiceRateRow(
+                                  ServiceRateRow(
                                     service: viewModel.services[i],
-                                    onEdit: () => _showEditTarifDialog(
-                                      context,
-                                      viewModel.services[i],
+                                    onEdit: () => showEditTarifDialog(
+                                      context: context,
+                                      service: viewModel.services[i],
+                                      viewModel: viewModel,
                                     ),
                                   ),
                                 ],
@@ -279,101 +287,6 @@ class OwnerReportView extends StatelessWidget {
           ],
         );
       },
-    );
-  }
-
-  Future<void> _showEditTarifDialog(
-    BuildContext context,
-    LaundryService service,
-  ) async {
-    final priceController = TextEditingController(
-      text: service.price.toString(),
-    );
-
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text('Ubah Tarif ${service.name}'),
-        content: TextField(
-          key: const Key('edit_tarif_price_field'),
-          controller: priceController,
-          keyboardType: TextInputType.number,
-          autofocus: true,
-          decoration: InputDecoration(
-            labelText: 'Harga per ${service.unit}',
-            prefixText: 'Rp ',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            key: const Key('save_tarif_button'),
-            onPressed: () async {
-              final parsed = int.tryParse(priceController.text.trim());
-              if (parsed == null || parsed <= 0) return;
-              await viewModel.updateServicePrice(
-                serviceId: service.id,
-                newPrice: parsed,
-              );
-              if (dialogContext.mounted) Navigator.of(dialogContext).pop();
-            },
-            child: const Text('Simpan'),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ServiceRateRow extends StatelessWidget {
-  const _ServiceRateRow({required this.service, required this.onEdit});
-
-  final LaundryService service;
-  final VoidCallback onEdit;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  service.name,
-                  style: const TextStyle(
-                    color: SyaqilTokens.colorInk,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                Text(
-                  '${formatRupiah(service.price)} / ${service.unit}',
-                  style: const TextStyle(
-                    color: SyaqilTokens.colorSlate,
-                    fontSize: 13,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          OutlinedButton(
-            key: Key('edit_tarif_${service.id}'),
-            onPressed: onEdit,
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(64, 36),
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              side: const BorderSide(color: SyaqilTokens.colorBorder),
-            ),
-            child: const Text('Ubah'),
-          ),
-        ],
-      ),
     );
   }
 }

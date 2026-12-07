@@ -92,15 +92,18 @@ void main() {
       expect(wa.normalizePhone(paid.customerPhone), '6281234567890');
     });
 
-    test('updates service tarif and reflects immediately in fetchServices', () async {
-      final services = await repo.fetchServices();
-      final target = services.first;
+    test(
+      'updates service tarif and reflects immediately in fetchServices',
+      () async {
+        final services = await repo.fetchServices();
+        final target = services.first;
 
-      final updated = await repo.updateServicePrice(
-        serviceId: target.id,
-        newPrice: 8000,
-      );
-      expect(updated.firstWhere((s) => s.id == target.id).price, 8000);
-    });
+        final updated = await repo.updateServicePrice(
+          serviceId: target.id,
+          newPrice: 8000,
+        );
+        expect(updated.firstWhere((s) => s.id == target.id).price, 8000);
+      },
+    );
   });
 }

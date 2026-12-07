@@ -5,10 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Mengelola autentikasi, pemilihan peran (Owner/Kasir), dan opsi "Ingat saya".
 class LoginViewModel extends ChangeNotifier {
-  LoginViewModel({
-    required this._repository,
-    this._enablePrefs = true,
-  });
+  LoginViewModel({required this._repository, this._enablePrefs = true});
 
   static const _prefUsernameKey = 'remembered_username';
   static const _prefRoleKey = 'remembered_role';
