@@ -1,25 +1,148 @@
 import 'package:flutter/material.dart';
-import 'package:laundryflow_mobile/domain/models/laundry_order.dart';
-import 'package:laundryflow_mobile/domain/models/laundry_service.dart';
-import 'package:laundryflow_mobile/ui/core/formatters.dart';
-import 'package:laundryflow_mobile/ui/core/syaqil_tokens.dart';
-import 'package:laundryflow_mobile/ui/features/orders/view_models/orders_view_model.dart';
+import 'package:laundryflow_mobile/sistem/tema_aplikasi.dart';
+import 'package:laundryflow_mobile/ubah_disini/logika_aplikasi.dart';
+import 'package:laundryflow_mobile/ubah_disini/model_data.dart';
 
-/// Bagian 1 Form Order: input nama, nomor WhatsApp, dan chip pelanggan lama.
-class CustomerFormSection extends StatelessWidget {
-  const CustomerFormSection({
-    super.key,
-    required this.nameController,
-    required this.phoneController,
-    required this.suggestions,
-  });
+/// Layar 3: Input Order Baru & Perhitungan Biaya Otomatis.
+class CreateOrderView extends StatefulWidget {
+  const CreateOrderView({super.key, required this.viewModel});
 
-  final TextEditingController nameController;
-  final TextEditingController phoneController;
-  final List<CustomerSuggestion> suggestions;
+  final OrdersViewModel viewModel;
+
+  @override
+  State<CreateOrderView> createState() => _CreateOrderViewState();
+}
+
+class _CreateOrderViewState extends State<CreateOrderView> {
+  final _nameController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _cashPaidController = TextEditingController();
+
+  LaundryService? _selectedService;
+  double _weight = 4.0;
+  bool _payNow = false;
+  PaymentMethod _paidMethod = PaymentMethod.cash;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final services = widget.viewModel.services;
+    if (services.isNotEmpty) {
+      _selectedService = services.first;
+    }
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _phoneController.dispose();
+    _cashPaidController.dispose();
+    super.dispose();
+  }
+
+  // Kalkulasi total harga otomatis dari tarif layanan * berat/jumlah
+  int get _estimatedTotal {
+    final service = _selectedService;
+    if (service == null) return 0;
+    return (service.price * _weight).round();
+  }
+
+  DateTime get _estimatedDone {
+    final hours = _selectedService?.durationHours ?? 24;
+    return DateTime.now().add(Duration(hours: hours));
+  }
+
+  void _stepWeight(double delta) {
+    final next = (_weight + delta).clamp(0.5, 99.0);
+    setState(() => _weight = double.parse(next.toStringAsFixed(1)));
+  }
+
+  // Aturan validasi form order & simpan ke SQLite (ubah di sini untuk LC-01 / LC-06)
+  Future<void> _saveOrder() async {
+    final name = _nameController.text.trim();
+    final phone = _phoneController.text.trim();
+    final service = _selectedService;
+
+    if (name.isEmpty || phone.isEmpty || service == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Nama pelanggan dan nomor WhatsApp wajib diisi.'),
+        ),
+      );
+      return;
+    }
+
+    final paymentMethod = _payNow ? _paidMethod : PaymentMethod.later;
+    final rawCash = int.tryParse(
+      _cashPaidController.text.replaceAll(RegExp(r'[^0-9]'), ''),
+    );
+    if (paymentMethod == PaymentMethod.cash &&
+        rawCash != null &&
+        rawCash < _estimatedTotal) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Nominal tunai kurang dari total tagihan.'),
+        ),
+      );
+      return;
+    }
+
+    setState(() => _saving = true);
+    try {
+      final created = await widget.viewModel.createOrder(
+        customerName: name,
+        customerPhone: phone,
+        service: service,
+        weight: _weight,
+        paymentMethod: paymentMethod,
+        paidAmount: rawCash ?? _estimatedTotal,
+      );
+      if (!mounted) return;
+      Navigator.of(context).pop(created);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final services = widget.viewModel.services;
+    final suggestions = widget.viewModel.recentCustomers;
+    final selected =
+        _selectedService ?? (services.isNotEmpty ? services.first : null);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Buat Order Baru')),
+      body: Column(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildCustomerCard(suggestions),
+                      const SizedBox(height: 14),
+                      _buildServiceCard(services, selected),
+                      const SizedBox(height: 14),
+                      _buildWeightAndPaymentCard(selected),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          _buildCheckoutBar(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCustomerCard(List<CustomerSuggestion> suggestions) {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -54,8 +177,8 @@ class CustomerFormSection extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                       ),
                       onPressed: () {
-                        nameController.text = item.name;
-                        phoneController.text = item.phone;
+                        _nameController.text = item.name;
+                        _phoneController.text = item.phone;
                       },
                     );
                   },
@@ -70,7 +193,7 @@ class CustomerFormSection extends StatelessWidget {
             const SizedBox(height: 6),
             TextField(
               key: const Key('order_customer_name_field'),
-              controller: nameController,
+              controller: _nameController,
               textCapitalization: TextCapitalization.words,
               decoration: const InputDecoration(hintText: 'Contoh: Ibu Rina'),
             ),
@@ -82,7 +205,7 @@ class CustomerFormSection extends StatelessWidget {
             const SizedBox(height: 6),
             TextField(
               key: const Key('order_customer_phone_field'),
-              controller: phoneController,
+              controller: _phoneController,
               keyboardType: TextInputType.phone,
               decoration: const InputDecoration(
                 hintText: 'Contoh: 0812-3456-7890',
@@ -93,23 +216,11 @@ class CustomerFormSection extends StatelessWidget {
       ),
     );
   }
-}
 
-/// Bagian 2 Form Order: grid pemilihan layanan beserta tarif terkini.
-class ServicePickerSection extends StatelessWidget {
-  const ServicePickerSection({
-    super.key,
-    required this.services,
-    required this.selected,
-    required this.onSelected,
-  });
-
-  final List<LaundryService> services;
-  final LaundryService? selected;
-  final ValueChanged<LaundryService> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildServiceCard(
+    List<LaundryService> services,
+    LaundryService? selected,
+  ) {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -142,7 +253,14 @@ class ServicePickerSection extends StatelessWidget {
                     final service = services[index];
                     final isSelected = selected?.id == service.id;
                     return InkWell(
-                      onTap: () => onSelected(service),
+                      onTap: () {
+                        setState(() {
+                          _selectedService = service;
+                          if (service.unit == 'pcs' && _weight > 3) {
+                            _weight = 1;
+                          }
+                        });
+                      },
                       borderRadius: BorderRadius.circular(12),
                       child: Container(
                         padding: const EdgeInsets.all(10),
@@ -197,44 +315,14 @@ class ServicePickerSection extends StatelessWidget {
       ),
     );
   }
-}
 
-/// Bagian 3 Form Order: stepper berat/jumlah, metode bayar, hitung kembalian & estimasi selesai.
-class WeightPaymentSection extends StatelessWidget {
-  const WeightPaymentSection({
-    super.key,
-    required this.unit,
-    required this.weight,
-    required this.payNow,
-    required this.paidMethod,
-    required this.estimatedTotal,
-    required this.estimatedDone,
-    required this.cashPaidController,
-    required this.onStepWeight,
-    required this.onTogglePayNow,
-    required this.onMethodChanged,
-    required this.onCashChanged,
-  });
-
-  final String unit;
-  final double weight;
-  final bool payNow;
-  final PaymentMethod paidMethod;
-  final int estimatedTotal;
-  final DateTime estimatedDone;
-  final TextEditingController cashPaidController;
-  final ValueChanged<double> onStepWeight;
-  final ValueChanged<bool> onTogglePayNow;
-  final ValueChanged<PaymentMethod> onMethodChanged;
-  final VoidCallback onCashChanged;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildWeightAndPaymentCard(LaundryService? selected) {
+    final unit = selected?.unit ?? 'kg';
     final rawCash = int.tryParse(
-      cashPaidController.text.replaceAll(RegExp(r'[^0-9]'), ''),
+      _cashPaidController.text.replaceAll(RegExp(r'[^0-9]'), ''),
     );
-    final change = (rawCash != null && rawCash >= estimatedTotal)
-        ? rawCash - estimatedTotal
+    final change = (rawCash != null && rawCash >= _estimatedTotal)
+        ? rawCash - _estimatedTotal
         : 0;
 
     return Card(
@@ -267,15 +355,15 @@ class WeightPaymentSection extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                _StepperButton(
+                _buildStepperButton(
                   key: const Key('weight_minus_button'),
                   icon: Icons.remove,
-                  onTap: () => onStepWeight(unit == 'pcs' ? -1 : -0.5),
+                  onTap: () => _stepWeight(unit == 'pcs' ? -1 : -0.5),
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   child: Text(
-                    formatWeight(weight, unit),
+                    formatWeight(_weight, unit),
                     key: const Key('weight_value_text'),
                     style: const TextStyle(
                       color: SyaqilTokens.colorInk,
@@ -284,10 +372,10 @@ class WeightPaymentSection extends StatelessWidget {
                     ),
                   ),
                 ),
-                _StepperButton(
+                _buildStepperButton(
                   key: const Key('weight_plus_button'),
                   icon: Icons.add,
-                  onTap: () => onStepWeight(unit == 'pcs' ? 1 : 0.5),
+                  onTap: () => _stepWeight(unit == 'pcs' ? 1 : 0.5),
                 ),
               ],
             ),
@@ -295,48 +383,50 @@ class WeightPaymentSection extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: _ChoiceButton(
+                  child: _buildChoiceButton(
                     label: 'Bayar Nanti',
-                    selected: !payNow,
-                    onTap: () => onTogglePayNow(false),
+                    selected: !_payNow,
+                    onTap: () => setState(() => _payNow = false),
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: _ChoiceButton(
+                  child: _buildChoiceButton(
                     label: 'Lunas Sekarang',
-                    selected: payNow,
-                    onTap: () => onTogglePayNow(true),
+                    selected: _payNow,
+                    onTap: () => setState(() => _payNow = true),
                   ),
                 ),
               ],
             ),
-            if (payNow) ...[
+            if (_payNow) ...[
               const SizedBox(height: 12),
               Row(
                 children: [
                   ChoiceChip(
                     label: const Text('Tunai'),
-                    selected: paidMethod == PaymentMethod.cash,
-                    onSelected: (_) => onMethodChanged(PaymentMethod.cash),
+                    selected: _paidMethod == PaymentMethod.cash,
+                    onSelected: (_) =>
+                        setState(() => _paidMethod = PaymentMethod.cash),
                   ),
                   const SizedBox(width: 8),
                   ChoiceChip(
                     label: const Text('QRIS'),
-                    selected: paidMethod == PaymentMethod.qris,
-                    onSelected: (_) => onMethodChanged(PaymentMethod.qris),
+                    selected: _paidMethod == PaymentMethod.qris,
+                    onSelected: (_) =>
+                        setState(() => _paidMethod = PaymentMethod.qris),
                   ),
                 ],
               ),
-              if (paidMethod == PaymentMethod.cash) ...[
+              if (_paidMethod == PaymentMethod.cash) ...[
                 const SizedBox(height: 10),
                 TextField(
-                  controller: cashPaidController,
+                  controller: _cashPaidController,
                   keyboardType: TextInputType.number,
-                  onChanged: (_) => onCashChanged(),
+                  onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
                     labelText: 'Uang Tunai Diterima (opsional)',
-                    hintText: '$estimatedTotal',
+                    hintText: '$_estimatedTotal',
                     suffixText: change > 0
                         ? 'Kembali: ${formatRupiah(change)}'
                         : null,
@@ -370,7 +460,7 @@ class WeightPaymentSection extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    formatShortDateTime(estimatedDone),
+                    formatShortDateTime(_estimatedDone),
                     style: const TextStyle(
                       color: SyaqilTokens.colorInk,
                       fontSize: 12,
@@ -385,17 +475,14 @@ class WeightPaymentSection extends StatelessWidget {
       ),
     );
   }
-}
 
-class _StepperButton extends StatelessWidget {
-  const _StepperButton({super.key, required this.icon, required this.onTap});
-
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildStepperButton({
+    required Key key,
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
     return InkWell(
+      key: key,
       onTap: onTap,
       borderRadius: BorderRadius.circular(10),
       child: Container(
@@ -409,21 +496,12 @@ class _StepperButton extends StatelessWidget {
       ),
     );
   }
-}
 
-class _ChoiceButton extends StatelessWidget {
-  const _ChoiceButton({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildChoiceButton({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(10),
@@ -449,6 +527,71 @@ class _ChoiceButton extends StatelessWidget {
                 : SyaqilTokens.colorSlate,
             fontSize: 13,
             fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCheckoutBar() {
+    return Container(
+      decoration: const BoxDecoration(
+        color: SyaqilTokens.colorWhite,
+        border: Border(top: BorderSide(color: SyaqilTokens.colorBorder)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          'Total Estimasi',
+                          style: TextStyle(
+                            color: SyaqilTokens.colorSlate,
+                            fontSize: 12,
+                          ),
+                        ),
+                        Text(
+                          formatRupiah(_estimatedTotal),
+                          key: const Key('order_estimated_total'),
+                          style: const TextStyle(
+                            color: SyaqilTokens.colorInk,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(
+                    width: 170,
+                    child: FilledButton(
+                      key: const Key('save_order_button'),
+                      onPressed: _saving ? null : _saveOrder,
+                      child: _saving
+                          ? const SizedBox(
+                              height: 18,
+                              width: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: SyaqilTokens.colorWhite,
+                              ),
+                            )
+                          : const Text('Simpan Order'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),

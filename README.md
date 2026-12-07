@@ -2,13 +2,13 @@
 
 Aplikasi mobile Flutter & Dart offline untuk pengelolaan operasional **Syaqil Laundry Ekspress** (Jl. Empat Lima, Balai Gadang, Kec. Koto Tangah, Kota Padang) menggunakan SQLite lokal (`syaqil_laundry.db`).
 
-## Fitur Utama
-1. **Login & RBAC (`Owner / Admin` & `Kasir`):** Pembatasan akses menu berdasarkan peran.
-2. **Beranda Antrean & Pencarian Nota:** Daftar pesanan aktif, pencarian nama pelanggan/kode nota, serta filter (`Semua`, `Proses`, `Siap`, `Belum Lunas`).
-3. **Buat Order Baru & Kalkulator Otomatis:** Input data pelanggan, pilihan layanan dinamis, stepper berat/jumlah, metode pembayaran (`Bayar Nanti`, `Tunai` dengan hitung kembalian, `QRIS`), serta estimasi selesai otomatis.
-4. **Detail Nota Digital & WhatsApp:** Progres 4 tahap (`Antri` → `Dicuci` → `Disetrika` → `Siap Ambil` → `Selesai`), tombol `Tandai Lunas`, pratinjau pesan nota, dan kirim tautan `wa.me`.
-5. **Riwayat Transaksi:** Arsip order selesai dengan filter `Hari Ini`, `7 Hari`, dan `Bulan Ini`.
-6. **Laporan & Kelola Tarif (Khusus Owner):** Rekap kas masuk lunas, jumlah order, piutang belum lunas, dan ubah tarif layanan.
+## Struktur Kode (Siap Presentasi & Live Coding)
+- `lib/ubah_disini/` — Bagian UI, model, dan logika yang paling sering diubah saat live coding:
+  - `model_data.dart` (`AppUser`, `LaundryService`, `LaundryOrder`, `OrderStatus`)
+  - `logika_aplikasi.dart` (`LoginViewModel`, `OrdersViewModel`: filter, pencarian, counter, omzet)
+  - `layar_login.dart`, `layar_beranda.dart`, `layar_buat_order.dart`, `layar_detail_nota.dart`, `layar_riwayat.dart`, `layar_laporan_tarif.dart`
+- `lib/sistem/` — Infrastruktur inti (SQLite bridge, repository, tema, komponen bersama, WhatsApp helper):
+  - `sqlite_service.dart`, `seed_memori.dart`, `whatsapp_helper.dart`, `tema_aplikasi.dart`, `komponen_umum.dart`
 
 ## Akun Demo Offline
 - **Owner / Admin (`Desi Gusrianita`):** `owner.desi` / `123456`

@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:laundryflow_mobile/domain/models/app_user.dart';
-import 'package:laundryflow_mobile/domain/models/laundry_order.dart';
-import 'package:laundryflow_mobile/ui/core/order_summary_card.dart';
-import 'package:laundryflow_mobile/ui/core/syaqil_tokens.dart';
-import 'package:laundryflow_mobile/ui/features/orders/view_models/orders_view_model.dart';
-import 'package:laundryflow_mobile/ui/features/orders/views/create_order_view.dart';
-import 'package:laundryflow_mobile/ui/features/orders/views/order_detail_view.dart';
-import 'package:laundryflow_mobile/ui/features/orders/widgets/queue_header.dart';
+import 'package:laundryflow_mobile/sistem/komponen_umum.dart';
+import 'package:laundryflow_mobile/sistem/tema_aplikasi.dart';
+import 'package:laundryflow_mobile/ubah_disini/layar_buat_order.dart';
+import 'package:laundryflow_mobile/ubah_disini/layar_detail_nota.dart';
+import 'package:laundryflow_mobile/ubah_disini/logika_aplikasi.dart';
+import 'package:laundryflow_mobile/ubah_disini/model_data.dart';
 
-/// Layar 2: Beranda Antrean Cucian & Pencarian Nota.
+/// Layar 2: Beranda Antrean Cucian, Pencarian & Filter Status.
 class QueueHomeView extends StatefulWidget {
   const QueueHomeView({
     super.key,
@@ -67,12 +65,7 @@ class _QueueHomeViewState extends State<QueueHomeView> {
         final vm = widget.viewModel;
         return Column(
           children: [
-            QueueHeader(
-              user: widget.user,
-              activeCount: vm.activeCount,
-              onCreateOrder: _openCreateOrder,
-              onLogout: widget.onLogout,
-            ),
+            _buildHeader(vm),
             Expanded(
               child: Center(
                 child: ConstrainedBox(
@@ -81,7 +74,7 @@ class _QueueHomeViewState extends State<QueueHomeView> {
                   ),
                   child: Column(
                     children: [
-                      // Pencarian nama pelanggan atau kode nota
+                      // Pencarian nama pelanggan atau kode nota (LC-02)
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
                         child: TextField(
@@ -105,7 +98,7 @@ class _QueueHomeViewState extends State<QueueHomeView> {
                           ),
                         ),
                       ),
-                      QueueFilterBar(viewModel: vm),
+                      _buildFilterBar(vm),
                       const SizedBox(height: 6),
                       Expanded(child: _buildBody(vm)),
                     ],
@@ -116,6 +109,151 @@ class _QueueHomeViewState extends State<QueueHomeView> {
           ],
         );
       },
+    );
+  }
+
+  // Header & Tombol Logout + Order Baru (tambah dialog konfirmasi logout di sini untuk LC-04)
+  Widget _buildHeader(OrdersViewModel vm) {
+    return SyaqilBlueHeader(
+      child: Column(
+        children: [
+          Row(
+            children: [
+              const CircleAvatar(
+                radius: 18,
+                backgroundColor: SyaqilTokens.colorPrimaryDark,
+                child: Icon(
+                  Icons.local_laundry_service,
+                  size: 20,
+                  color: SyaqilTokens.colorWhite,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'SYAQIL LAUNDRY',
+                      style: TextStyle(
+                        color: SyaqilTokens.colorWhite,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.4,
+                      ),
+                    ),
+                    Text(
+                      '${widget.user.role.label}: ${widget.user.fullName}',
+                      style: const TextStyle(
+                        color: SyaqilTokens.colorPrimarySoft,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Material(
+                color: SyaqilTokens.colorPrimaryDark,
+                borderRadius: BorderRadius.circular(10),
+                child: IconButton(
+                  key: const Key('logout_button'),
+                  tooltip: 'Keluar akun',
+                  onPressed: widget.onLogout,
+                  icon: const Icon(
+                    Icons.logout,
+                    color: SyaqilTokens.colorWhite,
+                    size: 20,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Antrean Aktif',
+                      style: TextStyle(
+                        color: SyaqilTokens.colorWhite,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      '${vm.activeCount} order perlu diproses',
+                      style: const TextStyle(
+                        color: SyaqilTokens.colorPrimarySoft,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              FilledButton.icon(
+                key: const Key('new_order_button'),
+                onPressed: _openCreateOrder,
+                style: FilledButton.styleFrom(
+                  backgroundColor: SyaqilTokens.colorAccentLime,
+                  foregroundColor: SyaqilTokens.colorInk,
+                  minimumSize: const Size(0, 42),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                ),
+                icon: const Icon(Icons.add, size: 18),
+                label: const Text('Order Baru'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Filter status antrean & penghitung (LC-03 / LC-08)
+  Widget _buildFilterBar(OrdersViewModel vm) {
+    final counts = {
+      QueueFilter.semua: vm.activeCount,
+      QueueFilter.proses: vm.processCount,
+      QueueFilter.siap: vm.readyCount,
+      QueueFilter.belumLunas: vm.unpaidActiveCount,
+    };
+
+    return SizedBox(
+      height: 44,
+      child: ListView.separated(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        scrollDirection: Axis.horizontal,
+        itemCount: QueueFilter.values.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (_, index) {
+          final filter = QueueFilter.values[index];
+          final selected = vm.queueFilter == filter;
+          final count = counts[filter] ?? 0;
+          return ChoiceChip(
+            selected: selected,
+            onSelected: (_) => vm.setQueueFilter(filter),
+            label: Text('${filter.label} ($count)'),
+            selectedColor: SyaqilTokens.colorPrimarySoft,
+            backgroundColor: SyaqilTokens.colorWhite,
+            side: BorderSide(
+              color: selected
+                  ? SyaqilTokens.colorPrimary
+                  : SyaqilTokens.colorBorder,
+            ),
+            labelStyle: TextStyle(
+              color: selected
+                  ? SyaqilTokens.colorPrimaryDark
+                  : SyaqilTokens.colorSlate,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              fontSize: 13,
+            ),
+            showCheckmark: false,
+          );
+        },
+      ),
     );
   }
 
@@ -186,7 +324,7 @@ class _QueueHomeViewState extends State<QueueHomeView> {
       );
     }
 
-    // Empty state saat hasil pencarian/filter kosong
+    // Empty state saat hasil pencarian atau filter kosong (LC-05)
     final list = vm.filteredActiveOrders;
     if (list.isEmpty) {
       return Center(

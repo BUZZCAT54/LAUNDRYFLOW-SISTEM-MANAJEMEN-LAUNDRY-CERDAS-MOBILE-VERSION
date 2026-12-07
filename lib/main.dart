@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
-
-import 'data/repositories/laundry_repository.dart';
-import 'data/services/database_service.dart';
-import 'ui/core/responsive_shell.dart';
-import 'ui/core/syaqil_tokens.dart';
-import 'ui/features/auth/view_models/login_view_model.dart';
-import 'ui/features/auth/views/login_view.dart';
-import 'ui/features/orders/view_models/orders_view_model.dart';
+import 'package:laundryflow_mobile/sistem/komponen_umum.dart';
+import 'package:laundryflow_mobile/sistem/sqlite_service.dart';
+import 'package:laundryflow_mobile/sistem/tema_aplikasi.dart';
+import 'package:laundryflow_mobile/ubah_disini/layar_login.dart';
+import 'package:laundryflow_mobile/ubah_disini/logika_aplikasi.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();

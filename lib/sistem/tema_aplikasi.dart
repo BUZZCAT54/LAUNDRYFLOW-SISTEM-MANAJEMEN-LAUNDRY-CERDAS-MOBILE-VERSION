@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Token desain resmi Syaqil Laundry (diekspor dari FigCraft).
+/// Token warna dan tema resmi Syaqil Laundry (diekspor dari FigCraft).
 abstract final class SyaqilTokens {
   static const Color colorPrimary = Color(0xFF0A52E0);
   static const Color colorPrimaryDark = Color(0xFF063AA3);
@@ -12,7 +12,6 @@ abstract final class SyaqilTokens {
   static const Color colorWhite = Color(0xFFFFFFFF);
   static const Color colorBorder = Color(0xFFDCE5F2);
 
-  // Warna semantik status cucian, piutang, dan WhatsApp
   static const Color colorAmberSoft = Color(0xFFFEF3C7);
   static const Color colorAmberInk = Color(0xFF92400E);
   static const Color colorGreenSoft = Color(0xFFDCFCE7);
@@ -91,4 +90,69 @@ abstract final class SyaqilTokens {
       ),
     );
   }
+}
+
+const List<String> _monthShort = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'Mei',
+  'Jun',
+  'Jul',
+  'Agu',
+  'Sep',
+  'Okt',
+  'Nov',
+  'Des',
+];
+
+const List<String> _dayShort = [
+  'Sen',
+  'Sel',
+  'Rab',
+  'Kam',
+  'Jum',
+  'Sab',
+  'Min',
+];
+
+String formatRupiah(int amount) {
+  final isNegative = amount < 0;
+  final digits = amount.abs().toString();
+  final buf = StringBuffer();
+  for (var i = 0; i < digits.length; i++) {
+    final posFromRight = digits.length - i;
+    if (i > 0 && posFromRight % 3 == 0) {
+      buf.write('.');
+    }
+    buf.write(digits[i]);
+  }
+  return '${isNegative ? '-' : ''}Rp $buf';
+}
+
+String formatWeight(double weight, String unit) {
+  final formatted = weight == weight.roundToDouble()
+      ? weight.toInt().toString()
+      : weight.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
+  return '$formatted $unit';
+}
+
+String formatShortDateTime(DateTime dt) {
+  final dayName = _dayShort[dt.weekday - 1];
+  final monthName = _monthShort[dt.month - 1];
+  final hh = dt.hour.toString().padLeft(2, '0');
+  final mm = dt.minute.toString().padLeft(2, '0');
+  return '$dayName, ${dt.day} $monthName • $hh:$mm';
+}
+
+String formatFullDateTime(DateTime dt) {
+  final monthName = _monthShort[dt.month - 1];
+  final hh = dt.hour.toString().padLeft(2, '0');
+  final mm = dt.minute.toString().padLeft(2, '0');
+  return '${dt.day} $monthName ${dt.year}, $hh:$mm WIB';
+}
+
+bool isSameCalendarDay(DateTime a, DateTime b) {
+  return a.year == b.year && a.month == b.month && a.day == b.day;
 }

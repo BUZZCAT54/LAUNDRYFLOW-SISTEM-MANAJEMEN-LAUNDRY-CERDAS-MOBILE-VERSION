@@ -1,3 +1,81 @@
+/// Peran pengguna aplikasi sesuai hak akses pada proposal LaundryFlow.
+enum UserRole {
+  owner('owner', 'Owner'),
+  cashier('cashier', 'Kasir');
+
+  const UserRole(this.wireValue, this.label);
+
+  final String wireValue;
+  final String label;
+
+  static UserRole fromWire(String value) {
+    return value == 'owner' ? UserRole.owner : UserRole.cashier;
+  }
+}
+
+/// Akun pengguna terautentikasi (Pemilik/Admin atau Kasir).
+class AppUser {
+  const AppUser({
+    required this.id,
+    required this.username,
+    required this.fullName,
+    required this.role,
+  });
+
+  final int id;
+  final String username;
+  final String fullName;
+  final UserRole role;
+
+  bool get isOwner => role == UserRole.owner;
+
+  factory AppUser.fromMap(Map<Object?, Object?> map) {
+    return AppUser(
+      id: (map['id'] as num).toInt(),
+      username: (map['username'] ?? '').toString(),
+      fullName: (map['full_name'] ?? '').toString(),
+      role: UserRole.fromWire((map['role'] ?? 'cashier').toString()),
+    );
+  }
+}
+
+/// Master layanan dan tarif laundry di Syaqil Laundry Ekspress.
+class LaundryService {
+  const LaundryService({
+    required this.id,
+    required this.name,
+    required this.price,
+    required this.unit,
+    required this.durationHours,
+  });
+
+  final int id;
+  final String name;
+  final int price;
+  final String unit;
+  final int durationHours;
+
+  LaundryService copyWith({int? price}) {
+    return LaundryService(
+      id: id,
+      name: name,
+      price: price ?? this.price,
+      unit: unit,
+      durationHours: durationHours,
+    );
+  }
+
+  factory LaundryService.fromMap(Map<Object?, Object?> map) {
+    return LaundryService(
+      id: (map['id'] as num).toInt(),
+      name: (map['name'] ?? '').toString(),
+      price: (map['price'] as num).toInt(),
+      unit: (map['unit'] ?? 'kg').toString(),
+      durationHours: (map['duration_hours'] as num?)?.toInt() ?? 24,
+    );
+  }
+}
+
 /// Tahapan progres pengerjaan cucian (4 tahap aktif + arsip selesai).
 enum OrderStatus {
   antri('antri', 'Antri'),
@@ -82,7 +160,7 @@ enum PaymentMethod {
   }
 }
 
-/// Model domain transaksi / nota digital laundry.
+/// Model transaksi / nota digital laundry (tambah field baru di sini jika ada tugas LC-06).
 class LaundryOrder {
   const LaundryOrder({
     required this.id,

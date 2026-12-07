@@ -1,4 +1,4 @@
-import 'database_service.dart';
+import 'package:laundryflow_mobile/sistem/sqlite_service.dart';
 
 /// Penyimpanan memori dengan seed data Syaqil Laundry untuk pengujian unit/widget dan Linux fallback.
 class InMemoryLaundryDatabaseService implements LaundryDatabaseService {

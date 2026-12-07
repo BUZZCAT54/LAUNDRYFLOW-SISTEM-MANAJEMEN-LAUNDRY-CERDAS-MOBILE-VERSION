@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:laundryflow_mobile/data/repositories/laundry_repository.dart';
-import 'package:laundryflow_mobile/data/services/database_service.dart';
 import 'package:laundryflow_mobile/main.dart';
+import 'package:laundryflow_mobile/sistem/sqlite_service.dart';
 
 void main() {
   LaundryRepository createTestRepo() {

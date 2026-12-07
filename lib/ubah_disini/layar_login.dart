@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:laundryflow_mobile/domain/models/app_user.dart';
-import 'package:laundryflow_mobile/ui/core/syaqil_tokens.dart';
-import 'package:laundryflow_mobile/ui/features/auth/view_models/login_view_model.dart';
-import 'package:laundryflow_mobile/ui/features/auth/widgets/login_role_switcher.dart';
+import 'package:laundryflow_mobile/sistem/tema_aplikasi.dart';
+import 'package:laundryflow_mobile/ubah_disini/logika_aplikasi.dart';
+import 'package:laundryflow_mobile/ubah_disini/model_data.dart';
 
 /// Layar 1: Login Terpadu & Pemilihan Peran (Owner / Kasir).
 class LoginView extends StatefulWidget {
@@ -104,10 +103,10 @@ class _LoginViewState extends State<LoginView> {
                                   children: [
                                     ClipRRect(
                                       borderRadius: BorderRadius.circular(20),
-                                      child: const _HeroImage(),
+                                      child: _buildHeroImage(),
                                     ),
                                     const SizedBox(height: 16),
-                                    const LoginTrustBadges(),
+                                    _buildTrustBadges(),
                                   ],
                                 ),
                               ),
@@ -123,7 +122,7 @@ class _LoginViewState extends State<LoginView> {
                   return SingleChildScrollView(
                     child: Column(
                       children: [
-                        const _HeroImage(),
+                        _buildHeroImage(),
                         Transform.translate(
                           offset: const Offset(0, -18),
                           child: Padding(
@@ -132,7 +131,7 @@ class _LoginViewState extends State<LoginView> {
                               children: [
                                 _buildLoginCard(),
                                 const SizedBox(height: 16),
-                                const LoginTrustBadges(),
+                                _buildTrustBadges(),
                               ],
                             ),
                           ),
@@ -145,6 +144,17 @@ class _LoginViewState extends State<LoginView> {
             },
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildHeroImage() {
+    return AspectRatio(
+      aspectRatio: 472 / 310,
+      child: Image.asset(
+        'assets/images/login_hero.png',
+        fit: BoxFit.cover,
+        alignment: Alignment.topCenter,
       ),
     );
   }
@@ -178,10 +188,7 @@ class _LoginViewState extends State<LoginView> {
               ),
             ),
             const SizedBox(height: 16),
-            LoginRoleSwitcher(
-              selectedRole: vm.selectedRole,
-              onChanged: _handleRoleSwitch,
-            ),
+            _buildRoleSwitcher(vm.selectedRole),
             const SizedBox(height: 16),
             TextField(
               key: const Key('login_username_field'),
@@ -322,20 +329,127 @@ class _LoginViewState extends State<LoginView> {
       ),
     );
   }
-}
 
-class _HeroImage extends StatelessWidget {
-  const _HeroImage();
-
-  @override
-  Widget build(BuildContext context) {
-    return AspectRatio(
-      aspectRatio: 472 / 310,
-      child: Image.asset(
-        'assets/images/login_hero.png',
-        fit: BoxFit.cover,
-        alignment: Alignment.topCenter,
+  Widget _buildRoleSwitcher(UserRole selectedRole) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: SyaqilTokens.colorBg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: SyaqilTokens.colorBorder),
       ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _buildRoleOption(
+              key: const Key('role_tab_owner'),
+              title: 'Owner / Admin',
+              subtitle: 'Desi Gusrianita',
+              selected: selectedRole == UserRole.owner,
+              onTap: () => _handleRoleSwitch(UserRole.owner),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: _buildRoleOption(
+              key: const Key('role_tab_cashier'),
+              title: 'Kasir',
+              subtitle: 'Karyawan',
+              selected: selectedRole == UserRole.cashier,
+              onTap: () => _handleRoleSwitch(UserRole.cashier),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRoleOption({
+    required Key key,
+    required String title,
+    required String subtitle,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      key: key,
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(9),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+        decoration: BoxDecoration(
+          color: selected ? SyaqilTokens.colorPrimary : SyaqilTokens.colorWhite,
+          borderRadius: BorderRadius.circular(9),
+        ),
+        child: Column(
+          children: [
+            Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: selected
+                    ? SyaqilTokens.colorWhite
+                    : SyaqilTokens.colorInk,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            Text(
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: selected
+                    ? SyaqilTokens.colorPrimarySoft
+                    : SyaqilTokens.colorSlate,
+                fontSize: 11,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTrustBadges() {
+    const items = [
+      (Icons.bolt, 'Proses Cepat'),
+      (Icons.checkroom, 'Hasil Bersih'),
+      (Icons.verified, 'Terpercaya'),
+      (Icons.favorite_border, 'Ramah'),
+    ];
+    return Wrap(
+      alignment: WrapAlignment.spaceEvenly,
+      spacing: 16,
+      runSpacing: 12,
+      children: [
+        for (final item in items)
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircleAvatar(
+                radius: 17,
+                backgroundColor: SyaqilTokens.colorPrimarySoft,
+                child: Icon(
+                  item.$1,
+                  size: 18,
+                  color: SyaqilTokens.colorPrimary,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                item.$2,
+                style: const TextStyle(
+                  color: SyaqilTokens.colorInk,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+      ],
     );
   }
 }
